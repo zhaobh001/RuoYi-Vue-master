@@ -1,0 +1,760 @@
+edoc常用接口文档
+测试环境：https://openapi-test.goldwind.com/gateway/api-edoc/
+正式环境：https://openapi.goldwind.com/gateway/api-edoc/
+生产环境账号密码: edoc-wms/Klu6kfz@
+备注：在每次主动调用接口时，请附带BASIC认证需要的用户名和密码，该用户名、密码由开放平台统一管理分配，认证包含了ip地址的认证，请和平台方确认ip地址真实有效
+POST 请求请在 HTTP Header 中设置 Content-Type:application/json，否则接口调用失败。
+签名规则：
+     Base64加密（用户名+”:”+密码）
+     Header加入Authorization参数，值为“BASIC base64值”
+一、全部接口文档edoc2 ECM 接口说明文档 v5.17.0.0.docx edoc2错误编号对照表
+    edoc接口错误码.pdf
+二、常用接口
+1.通过集成登录获取token接口:get
+https://openapi-test.goldwind.com/gateway/api-eis/portal/rest/getEdocToken?userIdMD5=1ba7439a02d9539077510205dd05123f
+//import com.gexin.rp.sdk.base.uitls.MD5Util;
+入参：userIdMD5=MD5Util.getMD5Format("50291");//员工编号做MD5加密
+返回值：
+{
+    "code": 1, //1代表成功，0代表失败
+    "token": "00329ed9353da6474a6db3da04239c8f49e8"
+}
+ 2.单点进edoc，指定跳转到某个文件夹
+ @RequestMapping("/index/{path}")//{path}文件夹id
+public void WebServiceEdocTo(HttpServletResponse response, @PathVariable String path)throws Exception {
+SecUser secUser = (SecUser) getLoginUser();
+String token=getUserToken(secUser.getUserId());
+String url=“https://edoc.goldwind.com”+"/jump.html?token="+token;
+String returnUrl=“https://edoc.goldwind.com”+"/index.html#doc/enterprise/"+path;
+url=url+"&returnUrl="+returnUrl;
+ 
+response.sendRedirect(url);
+}
+3.//单点后在线预览
+@Override
+public JSONObject showView(String fileId,String userId) throws Exception {
+if(Strings.isNullOrEmpty(fileId)){
+return null;
+}
+JSONObject json = new JSONObject();
+String token=edocApiService.getUserToken(userId);
+String url=“https://edoc.goldwind.com”+"/jump.html?token="+token;
+String returnUrl=“https://edoc.goldwind.com” + "/preview.html?fileid=" + fileId;
+url=url+"&returnUrl="+returnUrl;
+json.put("url",url);
+return json;
+}
+ 
+4.创建文件夹：post
+/api/services/Folder/CreateFolder
+入参：
+{
+  "token": "string",
+  "name": "string",
+  "folderCode": "string",
+  "remark": "string",
+  "parentFolderId": 0
+}
+返回参数：{
+  "data": {
+    "folderId": 0,
+    "name": "string",
+    "size": 0,
+    "alertSize": 0,
+    "maxFolderSize": 0,
+    "maxFileSize": 0,
+    "createTime": "2023-06-01T08:10:56.725Z",
+    "creatorId": 0,
+    "creatorName": "string",
+    "code": "string",
+    "folderState": 0,
+    "modifyTime": "2023-06-01T08:10:56.725Z",
+    "securityLevelId": 0,
+    "childFolderCount": 0,
+    "childFileCount": 0,
+    "folderPath": "string",
+    "folderType": 0,
+    "isDeleted": true,
+    "folderName": "string"
+  },
+  "dataDescription": "",
+  "result": 0,  //结果状态值,0表示调用接口成功,1表示未知错误
+  "message": ""
+}
+ 
+5.修改文件夹信息：post
+/api/services/Folder/ChangeFolderInfo
+入参：
+{
+  "token": "string",
+  "folderId": 0,
+  "newName": "string",
+  "remark": "string",
+  "folderCode": "string",
+  "secretLevel": 0
+}
+返回值：
+{
+  "data": "string",
+  "dataDescription": "",
+  "result": 0, // 结果状态值,0表示调用接口成功,1表示未知错误，其他错误码参考错误编号对照表
+  "message": ""
+}
+ 
+6.根据文件夹id获取子文件/文件夹列表信息:get
+/api/services/Doc/GetChildListByFolderId?token=0032e47784ef88c34bb0b0343b2707cb243e&folderId=21260&pageNumber=1&pageSize=100&sortField=basic%3Aname&sortDesc=false
+token:token
+folderId:文件夹id
+pageNumber=1
+pageSize=100(最大100)
+sortField=basic%3Aname&sortDesc=false（固定）
+{
+  "data": {
+    "EnabledOutSend": false,
+    "FilesInfo": [ // 该文件夹下的文件
+      {
+        "FileId": 5226077,
+        "ParentFolderId": 21260,
+        "ParentFolderName": "公共信息",
+        "FileCurVerNumStr": null,
+        "FileCurSize": 64867,
+        "FileCurCode": "",
+        "FileCurRemark": null,
+        "FileLastVerNumStr": "1.0",
+        "FileLastSize": 64867,
+        "FileLastCode": null,
+        "FileLastRemark": null,
+        "FileGuid": null,
+        "FileName": "BJTY-ZC-2020-0376：4500358691：宁波盈风商贸有限公司 2.pdf",
+        "FileExtName": ".pdf",
+        "FileContentType": null,
+        "FileCurVerId": 0,
+        "FilePath": "1\\11889\\21260\\",
+        "FileNamePath": "PublicRoot\\知识导航\\公共信息",
+        "FileTotalSize": 0,
+        "SecurityLevelId": 0,
+        "FileState": 0,
+        "FileCurrentOperatorId": 0,
+        "FileCurrentOperatorName": null,
+        "FileCreateOperatorName": "Administrator",
+        "FileCreateTime": "2023-06-01 15:42:48",
+        "FileCreateOperator": 2,
+        "FileModifyTime": "2023-06-01 15:42:48",
+        "FileModifyOperator": 2,
+        "FileModifyOperatorName": "Administrator",
+        "FileLastVerId": 4684130,
+        "FileArchiveTime": "2023-06-01 15:42:48",
+        "FileArchiveOperator": 0,
+        "FileCreateType": 0,
+        "FilePermData": -1,
+        "FileOtherValue": null,
+        "FileDeletedTime": "0001-01-01 00:00:00",
+        "FileDeletedBy": null,
+        "FileRelativePath": null,
+        "FileType": 2,
+        "FileRemark": "",
+        "IsDeleted": false,
+        "FileLastVerExtName": null,
+        "FileTagContent": null,
+        "SearchContent": null,
+        "IsFavorite": false,
+        "SharePermission": 0,
+        "CommentCount": 0,
+        "CurrentOperator": null,
+        "SourceEntryType": 0,
+        "SourceEntryPath": null,
+        "SourceEntryNamePath": null,
+        "SourceEntryEntryId": 0,
+        "SourceEntryEntryName": null
+      }
+    ],
+    "FoldersInfo": [ //该文件夹下的子文件夹
+      {
+        "FolderNamePath": "PublicRoot\\知识导航\\公共信息\\信息服务",
+        "FolderId": 21276,
+        "ParentFolderId": 21260,
+        "FolderCode": "",
+        "FolderSortOrder": 0,
+        "FolderName": "信息服务",
+        "FolderPath": "1\\11889\\21260\\21276",
+        "FolderSize": 1647275178,
+        "FolderMaxFolderSize": 0,
+        "FolderAlertSize": 0,
+        "FolderMaxFileSize": 0,
+        "FolderForbiddenFileExtensions": null,
+        "FolderChildFoldersCount": 12,
+        "FolderChildFilesCount": 0,
+        "SecurityLevelId": 0,
+        "FolderState": 0,
+        "FolderLockCount": 0,
+        "FolderCreateTime": "2015-04-12 10:45:23",
+        "FolderCreateOperator": 2,
+        "FolderCreateOperatorName": "Administrator",
+        "FolderModifyTime": "2016-06-30 09:11:24",
+        "FolderModifyOperator": 2319,
+        "FolderModifyOperatorName": "段生刚",
+        "FolderArchiveTime": "0001-01-01 00:00:00",
+        "FolderArchiveOperator": 0,
+        "FolderPermData": -1,
+        "FolderOtherValue": null,
+        "FolderDeletedTime": "0001-01-01 00:00:00",
+        "FolderDeletedBy": null,
+        "FolderRelativePath": null,
+        "FolderType": 1,
+        "FolderRemark": "",
+        "IsDeleted": false,
+        "RecentPathOne": null,
+        "RecentPathTwo": null,
+        "RecentPathThree": null,
+        "RecentPathFour": null,
+        "RecentPathFive": null,
+        "IsFavorite": false,
+        "SharePermission": 0,
+        "DiscussCount": 0
+      }
+    ],
+  
+      {
+        "DataType": "version",
+        "Name": "basic:version",
+        "Remark": null,
+        "Title": "version"
+      }
+    ],
+    "IsArchive": false,
+    "MustOnline": true,
+    "SecurityEnable": false,
+    "Settings": {
+      "PageNum": 1,
+      "PageSize": 100,
+      "TotalCount": 8,//子文件夹+文件总数
+      "ViewMode": null,
+      "DocViewId": 0
+    },
+    "ThisFolder": null
+  },
+  "dataDescription": "",
+  "result": 0,
+  "message": ""
+}
+7.获取子文件夹列表：get
+/api/services/Folder/GetChildrenFolders?token=0032fc557a768108480d8f612e53e158c810&topFolderId=21260
+topFolderId；文件夹id
+返回参数：{
+  "data": [
+    {
+      "folderId": 0,
+      "areaId": 0,
+      "parentFolderId": 0,
+      "folderCode": "string",
+      "folderSortOrder": 0,
+      "folderName": "string",
+      "folderPath": "string",
+      "folderNamePath": "string",
+      "folderSize": 0,
+      "folderMaxFolderSize": 0,
+      "folderAlertSize": 0,
+      "folderMaxFileSize": 0,
+      "folderForbiddenFileExtensions": "string",
+      "folderChildFoldersCount": 0,
+      "folderChildFilesCount": 0,
+      "securityLevelId": 0,
+      "folderState": 0,
+      "folderLockCount": 0,
+      "folderCreateTime": "2023-06-01T08:09:00.756Z",
+      "folderCreateOperator": 0,
+      "folderCreateOperatorName": "string",
+      "folderModifyTime": "2023-06-01T08:09:00.756Z",
+      "folderModifyOperator": 0,
+      "folderModifyOperatorName": "string",
+      "folderArchiveTime": "2023-06-01T08:09:00.756Z",
+      "folderArchiveOperator": 0,
+      "folderCurVerId": 0,
+      "folderNewestVerId": 0,
+      "folderType": 0,
+      "folderGuid": "string",
+      "folderOwnerId": 0,
+      "isDeleted": true,
+      "folderDeleteTime": "2023-06-01T08:09:00.756Z",
+      "folderDeleteOperator": 0,
+      "folderRemark": "string",
+      "folderIsCascadeDelete": true
+    }
+  ],
+  "dataDescription": "",
+  "result": 0,
+  "message": ""
+}
+8.根据文件名模糊搜索：post(接口有问题)
+/api/services/DocSearch/SearchFileList
+入参：
+{
+  "token": "0064769b1818884441b783df8463133e3c78",
+  "keyWord": "开发规范",
+  "searchType": "1",//查询类型,类型是字符串
+0：文件内容查询
+1：文件名查询
+3：标签查询
+0|1 文件名和内容查询
+例: 查询文件内容: SearchType = "0" 文件名和内容查询: SearchType = "0|1"
+  "folderId": 1109021,//搜索的文件夹id 支持顶级文件夹(顶级文件夹id=1)
+  "searchPattern": false,//是否精确搜索（当选择项为标签时只能为精确搜索） true:精确，false：模糊 搜索方式为标签查询时，只允许模糊搜索
+  "pageIndex": 1,//页索引索引从1开始
+  "pageSize": 10,//单页大小(范围 1-100)
+  "startNum": 0,//固定
+  "lang": "zh-cn",//zh-cn 简体中文，zh-tw 繁体中文
+  "metaDataSearch": false //固定
+}
+ 
+9.文件或文件夹删除接口：post
+/api/services/Doc/RemoveFolderListAndFileList
+入参：
+{
+  "token": "string",
+  "fileIdList": [
+    0 //文件id
+  ],
+  "folderIdList": [
+    0 //文件夹id
+  ],
+  "async": true //是否异步执行  异步执行:文件会在后台执行删除,
+ 不会立即删除,可以通过GetProgressByTaskId获取进度和错误  
+ 非异步执行:会在文件完全删除后,才返回响应消息
+}
+返回值：
+{
+  "data": "string",
+  "dataDescription": "",
+  "result": 0, //结果状态值,0表示调用接口成功,1表示未知错误，
+  "message": ""
+}
+ 
+10.查询文件元数据信息：get
+/api/services/MetaData/GetMetaDatasByFileId?token=00322869e3512071464683c3b4c0c56ef4a1&fileId=7667641&docType=2&fileVerId=0
+ 
+入参：fileId文件id，docType：1-文件夹、2-文件，fileVerId=0默认0
+ 
+11.修改/新增文件元数据信息：post(参数介绍见接口文档)
+/api/services/MetaData/UpdateEntityMetaMapEx
+入参样例：
+修改：文件id:7667641
+{
+  "token": "00322869e3512071464683c3b4c0c56ef4a1", 
+  "fileId": 7667641,
+  "fileVerId": 0,
+  "fileType": 2,
+  "operateType": "manage",
+  "formId": "240426150257",
+  "formVer": "",
+  "recordId": "369ba4a3-9e79-4202-a6dd-e1ee30190711",
+  "dataset": "id=369ba4a3-9e79-4202-a6dd-e1ee30190711|EntityId=7667641|EntityType=2|metaStrategy=0|eformSelectbox1=天润新能",
+  "mapId": "621a91db-2d4d-9419-3771-7932806bbc41"
+}
+ 
+新增：文件id:7667642
+{
+  "token": "00322869e3512071464683c3b4c0c56ef4a1", 
+  "fileId": 7667642,
+  "fileVerId": 0,
+  "fileType": 2,
+  "operateType": "manage",
+  "formId": "240426150257",
+  "formVer": "",
+  "recordId": "369ba4a3-9e79-4202-a6dd-e1ee301907",
+  "dataset": "EntityId=7667642|EntityType=2|metaStrategy=0|eformSelectbox1=金风国际",
+  "mapId": "621a91db-2d4d-9419-3771-7932806bbc"
+}
+12下载附件接口文档 ：jaredocdownload.jar
+引入jar包：edocdownload.jar
+或者pom引入依赖如下：
+<dependency>
+  <groupId>com.edoc2</groupId>
+  <artifactId>edoc2-download-sdk</artifactId>
+  <version>1.0.0</version>
+</dependency>
+ 
+调用demo：
+ public static void main(String [] agrs){
+        String token = getEdocToken();
+        DownLoadService downLoadService = new DownLoadService();
+        downLoadEntity entity = new downLoadEntity();
+        entity.set_token(token);
+        entity.setEcmUrl("https://edoc.goldwind.com");//edoc地址,测试：       https://edoc-test.goldwind.com
+        entity.set_fileIds("5224543,5224546,5224545");//附件id，多个用逗号隔开，多个文件返回zip压缩包
+entity.set_folderIds("5224543,5224546,5224545");//文件夹id，多个用逗号隔开，返回zip压缩包
+        entity.setSavePath("C:\\Users\\53212\\Desktop\\tools");//要保存的地址
+        try {
+            String path = downLoadService.DownLiadFileAction(entity);
+            System.out.println("path="+path);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new AppExcetion(e.getMessage());
+        }
+    }
+13.1文件上传接口（10M以内可用）：post
+分三步上传：（1）/api/services/Transfer/StartUploadFile   启动上传文件:post
+（2）/api/services/Transfer/UploadFileBlock   继续block,入参中blockData字段传base64字符串:post
+（3）/api/services/Transfer/EndUploadFile     上传完成:post
+代码demo见附件:EdocUploadFileTest.java
+13.2 附件上传接口（推荐使用）：post，传参方式form-data
+第一步：发送上传请求：/WebCore?token=
+入参：
+参数名称 传入方式 类型 必传 说明
+module post string 是 ‘RegionDocOperationApi’：固定值
+fun post string 否 ‘CheckAndCreateDocInfo’：固定值
+folderId post int 是 要 上传到的文件夹编号
+token post string 是（除外发上传） 登录者的token信息
+fileName post string 是 文件名称(例如：XXXX文档.docx)
+fileRemark post string 否 文件备注或描述
+size post long 是 文件大小
+attachType post int 是 默认传入0 (目前只有0)
+fullPath post string 否 携带文件夹上传，会自动创建文件夹（例:/文件夹1/）
+fileId post int 更新文件时必传 更新的文件编号
+fileModel post string 是 本次是新上传文件还是更新文件两个值"UPDATE" or "UPLOAD"
+fileMd5 post string 是 文件的md5值，
+isUpdateFileVersion post Boolean 是 同名文件升级版本 true/false
+正确返回值：
+{
+  result: 0,        // 错误码，值=0时表示调用成功
+  reason:"",        // 未成功调用时的具体原因，值=0时为空
+  data: {
+    FileId,                 // 上传或更新的文件编号
+    FileVerId,        // 上传或更新的文件版本
+    ParentFolderId, // 文件的父文件夹编号
+    RegionHash,        // 本次上传或更新操作的Hash码
+    RegionId,                // 区域编号
+    RegionType,   // 区域类型，1：主区域，2：分区域
+    RegionUrl                // 区域站点地址，RegionType=1时，为空
+  }
+}
+错误返回值：
+{
+  result: 610,        // 错误码（值不等于0的各种可能）
+  reason: "" // 错误原因，例如：文件夹不存在等
+}
+第二步：传输流：/document/upload?token=
+说明：通过第一步得到的RegionUrl，到指定的站点地址上传文件流。
+ var uploadServer = "";
+ if (RegionType == 1) { // 主区域
+    1. 如果是web端，当前浏览器的访问域名，也可以用相对地址
+    2. 如果是Vdrive端，就是登录Vdrive的地址
+    3. 其他…
+} else { // 分区域
+   uploadServer = RegionUrl;
+}
+入参：
+参数名称 传入方式 类型 必传 说明
+uploadId post string 是 本次上传的key值，一般用Guid唯一，不可重复
+regionHash post string 是 由第一步中返回得到
+regionId post int 是 区域编号，由第一步中返回得到
+fileName post string 是 文件名称
+size post long 是 文件大小
+fileMd5 post long 否 用于判断是否秒传，具体参照"秒传"小节
+chunkSize post long 是 文件大小
+blockSize post long 是 文件大小
+file post binary 是 本次请求传和的文件字节
+isUpdateFileVersion post Boolean 是 同名文件升级版本 true/false
+ 
+返回值：
+{
+  uploadId:"8f7ae0f3-3ac1-0d5e-475d-8762a7e07d73", // 本次上传的key值
+  filename: "02EE.jpg",  // 文件名
+  status:"End",  // 状态 Begin:开始,Uploading:上传中,Error: 出错, End:结束，Cancel：取消
+  message: null,  // 当status=Error时，错误信息
+  percent: 100,   // 当前的上传进度
+  tag: false   // 是否秒传，值=true代表秒传，则剩下的块可以不用再传输，直接上传完毕
+}
+1.判断指定文件夹下是否存在指定名字的文件夹，并获取ID：get
+api/services/Folder/GetFolderIdInFolderByfolderName?token=00328ee7795d40024d5d87e3839702349377&folderName=2019年预验收证书&folderId=1253735
+返回值：
+{
+    "data": 1351744,
+    "dataDescription": "data表示文件夹ID，-1表示不存在",
+    "result": 0,
+    "message": ""
+}
+15.edoc文件生成外发连接
+ DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            LocalDate today = LocalDate.now(); // 获取当前日期
+ 
+            // 获取一个月之后的日期
+            LocalDate nextMonth = today.plusMonths(1);
+            String endDate = nextMonth.format(formatter);
+            //优先更新文件夹列表
+            String token = getUserToken("bsp_edoc", ip);
+            //获取当前文件的外挂链接
+            String url_one = ip + "/api/services/DocPublish/CreateFilePublish?token=" +
+                    token;
+            String url_two = "&fileIds=";
+ 
+            String url_three = "&publishEndTime=" + endDate +
+                    "&authType=1" +
+                    "&canpreviewTime=" +
+                    "&previewTimes=0";
+ 
+ 
+            LocalDate lastWeekDate = today.minusWeeks(1); // 当前日期减去一周
+            Date startTime = Date.from(lastWeekDate.atStartOfDay().atZone(ZoneId.systemDefault()).toInstant());
+            LocalDate yesterday = today.minusDays(1);
+            Date endTime = Date.from(yesterday.atStartOfDay().atZone(ZoneId.systemDefault()).toInstant());
+ 
+ 
+            List<ReportFileLeader> infoList = bspPlatformReportInfoService.findWeekAddFiles(startTime, endTime);
+            if (infoList.size() > 0) {
+                for (ReportFileLeader reportInfo : infoList) {
+                    //拼接表格 返回地址
+                    String outUrl = url_one + url_two + reportInfo.getFileId() + url_three;
+                    String code = getOutLink(token, outUrl);
+                    if ("false".equals(code)) {
+                        //处理
+                        throw new BusinessException("发送邮件失败");
+                    } else {
+                        String viewUrl = "https://edoc.goldwind.com/outpublish.html?code=" +
+                                code +
+                                "&lang=zh-cn#view";
+                        reportInfo.setRediectUrl(viewUrl);
+                    }
+ 
+                }
+1.获取文件夹权限列表:get
+/api/services/FolderPermission/GetFolderPermission?token=00002112b5b47012481bbe09b7e170c4d7df&folderId=1635047
+ 
+     返回值： {
+    "result": "结果,0表示调用接口成功,1表示未知错误，其他错误参考错误码定义手册",
+    "data":  [
+        entryId:"文档权限ID",
+        memberType:"成员类型，2 部门 4 职位 128 用户组 256 用户",
+        memberId:"对象ID",
+        memberName:"成员名称",
+        permType:"10 分配的权限 20 流程权限",
+        parentId:"对象职位或部门ID",
+        parentName:"职位或部门名称,
+        perm:"权限值",
+        permFiles:"子文件权限",
+        permFileVers:"文件历史版本权限",
+        permFileAttachs:"文件附件权限",
+        permCateId:"权限类别ID",
+        permFolders:"子文件夹的权限",
+        origPerm:"初始权限值",
+        origPermFiles:"初始子文件权限",
+        origPermFileVers:"初始文件历史版本权限",
+        origPermFileAttachs:"初始文件附件权限",
+        origPermCateId:"初始文件权限类别值",
+        origPermFolders:"初始子文件夹的权限",
+        state:"文件权限类别 0 新增 1 继承 2 重载 3 自身 4 上级分配的权限",
+        startTime:"开始时间",
+        origStartTime:"初始开始时间",
+        expiredTime:"过期时间",
+        origExpiredTime:"初始过期时间"
+    ]
+}
+17.根据枚举值获取权限类别：get
+/api/services/Doc/GetPermCateById?token=00005519c0da213d4ecfad40251c4f858854&cateId=23 返回值：
+{
+  "data": {
+    "CateId": 
+,
+    "EntryType": 1,
+    "Name": "读取下载",
+    "Perm": 1,
+    "PermFolders": 1,
+    "PermFiles": 57,
+    "PermFileVers": 41,
+    "PermFileAttachs": 57,
+    "Summary": "显示、预览、下载文件、文件夹等"
+  },
+  "dataDescription": "",
+  "result": 0,
+  "message": ""
+}
+18.根据自增IdentityId获取用户信息:get
+api/services/OrgV2User/GetUserInfoByIdentityId?token=00005519c0da213d4ecfad40251c4f858854&identityId=152
+返回值：
+{
+  "data": {
+    "ID": "9c79d4a5643544b4bae1dd9fd51f20a9",
+    "IdentityId": 152,
+    "Code": "3306",
+    "ThirdPartId": null,
+    "Account": "3306",
+    "Email": "caoyu@goldwind.com",
+    "Name": "曹玉",
+    "MainPositionId": "9dc4b06d97d540e893871243b45d4df1",
+    "MainPositionIdentityId": 0,
+    "MainPositionName": null,
+    "Gender": 2,
+    "Role": 0,
+    "Birthday": "1978-08-07 00:00:00",
+    "Telephone": "18610103183",
+    "Mobile": "",
+    "Status": 0,
+    "Fax": "",
+    "EnableTime": null,
+    "ExpirationDate": null,
+    "PasswordLastChangeTime": "2015-02-27 13:59:54",
+    "CreatorId": "8009960f66a14d6e848c79381c8cee70",
+    "CreateTime": "2015-02-27 13:59:54",
+    "LastChangeTime": "2024-08-29 03:02:07",
+    "Signed": true,
+    "PasswordWrongCount": 0,
+    "Remark": "",
+    "MainDepartmentId": "8ccc4b15d4c14608be96608c56ec8cd4",
+    "MainDepartmentIdentityId": 0,
+    "MainDepartmentName": null,
+    "TopPersonalFolderId": 201001,
+    "IsAuthority": false
+  },
+  "dataDescription": "",
+  "result": 0,
+  "message": ""
+}
+19.根据自增Guid获取用户信息:get
+/api/services/OrgUser/GetUserInfoByUserGuid?token=0000b6316657f7764855a892f3ceff30acad&userGuid=6476c68ae1254c6caf981f89a4772f7d
+返回值：
+{
+  "data": {
+    "ID": "6476c68ae1254c6caf981f89a4772f7d",
+    "IdentityId": 10067,
+    "Code": "33823",
+    "ThirdPartId": null,
+    "Account": "33823",
+    "Email": "zhaiendi@goldwind.com",
+    "Name": "Endi Zhai",
+    "MainPositionId": "faed33f782ec4c4f94db3e3b27415bcf",
+    "MainPositionIdentityId": 0,
+    "MainPositionName": null,
+    "Gender": 1,
+    "Role": 0,
+    "Birthday": "1962-09-25 00:00:00",
+    "Telephone": "18601910045",
+    "Mobile": "",
+    "Status": 0,
+    "Fax": "",
+    "EnableTime": null,
+    "ExpirationDate": null,
+    "PasswordLastChangeTime": "2017-08-15 02:23:05",
+    "CreatorId": "8009960f66a14d6e848c79381c8cee70",
+    "CreateTime": "2017-07-02 21:23:27",
+    "LastChangeTime": "2024-06-13 03:00:22",
+    "Signed": true,
+    "PasswordWrongCount": 0,
+    "Remark": "",
+    "MainDepartmentId": "07cdc2a19c69406881904555b751dd6a",
+    "MainDepartmentIdentityId": 0,
+    "MainDepartmentName": null,
+    "TopPersonalFolderId": 753368,
+    "IsAuthority": false
+  },
+  "dataDescription": "data是userInfo，用户信息",
+  "result": 0,
+  "message": ""
+}
+1.根据account获取用户信息：get
+/api/services/OrgUser/GetUserInfoByAccount?token=0000091c10d70d404912b1ac1abf2cc24bb8&account=u2334
+account:工号
+返回值：
+{
+  "data": {
+    "ID": "741c6902df074136accc350e4e4de9d7",
+    "IdentityId": 12952,
+    "Code": "U0012952",
+    "ThirdPartId": null,
+    "Account": "u2334",
+    "Email": "",
+    "Name": "U2334",
+    "MainPositionId": "a035e09a11724d70b75f5261b00cfdca",
+    "MainPositionIdentityId": 0,
+    "MainPositionName": null,
+    "Gender": 1,
+    "Role": 0,
+    "Birthday": null,
+    "Telephone": "",
+    "Mobile": "",
+    "Status": 0,
+    "Fax": "",
+    "EnableTime": null,
+    "ExpirationDate": null,
+    "PasswordLastChangeTime": "2025-07-30 11:12:25",
+    "CreatorId": "c473a6e3ea6948e490c9dc2440faa077",
+    "CreateTime": "2018-09-07 11:25:24",
+    "LastChangeTime": "2025-07-30 11:12:25",
+    "Signed": true,
+    "PasswordWrongCount": 0,
+    "Remark": null,
+    "MainDepartmentId": "12f36690f82746088c4441c0f13299e1",
+    "MainDepartmentIdentityId": 0,
+    "MainDepartmentName": null,
+    "TopPersonalFolderId": 866197,
+    "IsAuthority": false
+  },
+  "dataDescription": "",
+  "result": 0,
+  "message": "data是用户信息"
+}
+ 
+21.根据用户组GUID获取所有用户:get
+/api/services/OrgUser/GetUserByGroupId?token=0000b6316657f7764855a892f3ceff30acad&groupId=7ed116e807204589bd4cef2a7219551c
+返回值：data为用户的GUID逗号隔开
+{
+  "data": "6476c68ae1254c6caf981f89a4772f7d,0f92a77a0ae74431b8d4f3269b510796,b108b00faf9e40359ca39fd1cdae8597,b321c9478d574dd68bbaa63226787f11,7e10530c7bd24fa3a5ed9a0bb7e549c1,d2b0425377f84ec6bc28f78a1f62cced,22b821c3adce4ef8bdebe55f81900302,85ddcdbdf5004d38979bd3e60297553e,4d131acc5d2d4af8a444b796d4acde96,3d7c56236e1f4e05bc3e2af0d37ffc69,6d57b32232a8491a988ad1c6330e82b8,1c42e4fae4394172a7d2036df62c64fd,efed5a99d22c41538dd012ec6f850a94,8b86f7e77a1a4871a28249a866262571,b81115745606454a81cfa3d935d34d8a,e27a64f0f41947c79e8273f44f5d339b,f163a1f404d64c7580d8e190120b5d74",
+  "dataDescription": "",
+  "result": 0,
+  "message": ""
+}
+1.给指定用户IdentityId(Int类型)的用户设置文件权限(不存在则新增,存在则更新)：post
+/api/services/FilePermission/SetUserPermission
+入参：
+{
+  "token": "string",
+  "fileId": 0, //文件ID
+  "permCateId": 0, //权限类别ID((读取下载：24，管理：6，预览：2)
+  "startTime": "2025-08-22T07:25:31.201Z", //权限开始时间(可不填)
+  "expiredTime": "2025-08-22T07:25:31.201Z",//权限过期时间(可不填)
+  "permType": 0, //权限类型(非必填可为空，默认分配权限) 10:分配权限 20：流程权限
+  "identityId": 0   //用户Int型identityId,人员信息接口有返回
+}
+返回值：
+{
+  "data": "string",
+  "dataDescription": "",
+  "result": 0, //结果状态值,0表示调用接口成功,1表示未知错误
+  "message": "" //错误信息
+}
+2.给指定IdentityId(Int类型)的用户设置文件夹权限(不存在则新增,存在则更新)：post
+/api/services/FolderPermission/SetUserPermission
+入参：
+{
+  "token": "string",
+  "folderId": 0, //文件夹ID
+  "permCateId": 0, //权限类别ID(读取下载：57，管理：12，预览：8）
+  "startTime": "2025-08-22T07:25:31.201Z", //权限开始时间(可不填)
+  "expiredTime": "2025-08-22T07:25:31.201Z",//权限过期时间(可不填)
+  "permType": 0, //权限类型(非必填可为空，默认分配权限) 10:分配权限 20：流程权限
+  "identityId": 0   //用户Int型identityId,人员信息接口有返回
+}
+返回值：
+{
+  "data": "string",
+  "dataDescription": "",
+  "result": 0, //结果状态值,0表示调用接口成功,1表示未知错误
+  "message": "" //错误信息
+}
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

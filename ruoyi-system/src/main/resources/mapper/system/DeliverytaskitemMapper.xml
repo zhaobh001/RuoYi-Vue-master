@@ -32,10 +32,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="productline"    column="productline"    />
         <result property="workstation"    column="workstation"    />
         <result property="palletno"    column="palletno"    />
+        <result property="taskqty"    column="taskqty"    />
     </resultMap>
 
     <sql id="selectDeliverytaskitemVo">
-        select intaskitemid, intaskid, inbillid, materialid, hintedsite, qty, indesc, dataversion, data1, data2, data3, data4, data5, data6, data7, data8, inorderid, batchno, sn, collectedqty, collecter, instate, collect_date, transaction_id, productline, workstation, palletno from deliverytaskitem
+        select intaskitemid, intaskid, inbillid, materialid, hintedsite, qty, taskqty,indesc, dataversion, data1, data2, data3, data4, data5, data6, data7, data8, inorderid, batchno, sn, collectedqty, collecter, instate, collect_date, transaction_id, productline, workstation, palletno from deliverytaskitem
     </sql>
 
     <select id="selectDeliverytaskitemList" parameterType="Deliverytaskitem" resultMap="DeliverytaskitemResult">
@@ -104,6 +105,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="productline != null">productline,</if>
             <if test="workstation != null">workstation,</if>
             <if test="palletno != null">palletno,</if>
+            <if test="taskqty != null">taskqty,</if>
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="intaskid != null">#{intaskid},</if>
@@ -132,6 +134,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="productline != null">#{productline},</if>
             <if test="workstation != null">#{workstation},</if>
             <if test="palletno != null">#{palletno},</if>
+            <if test="taskqty != null">#{taskqty},</if>
+
+
          </trim>
     </insert>
 
@@ -164,6 +169,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="productline != null">productline = #{productline},</if>
             <if test="workstation != null">workstation = #{workstation},</if>
             <if test="palletno != null">palletno = #{palletno},</if>
+            <if test="taskqty != null">taskqty = #{taskqty},</if>
+
         </trim>
         where intaskitemid = #{intaskitemid}
     </update>

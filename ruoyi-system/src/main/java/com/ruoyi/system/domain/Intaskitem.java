@@ -47,6 +47,10 @@ public class Intaskitem extends BaseEntity
 
     /** $column.columnComment */
     @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    private BigDecimal taskqty;
+
+    /** $column.columnComment */
+    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
     private String indesc;
 
     /** $column.columnComment */
@@ -714,6 +718,14 @@ public class Intaskitem extends BaseEntity
         return serialVersionUID;
     }
 
+    public BigDecimal getTaskqty() {
+        return taskqty;
+    }
+
+    public void setTaskqty(BigDecimal taskqty) {
+        this.taskqty = taskqty;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this)
@@ -724,6 +736,7 @@ public class Intaskitem extends BaseEntity
                 .append("hintedsite", hintedsite)
                 .append("i_collecter", i_collecter)
                 .append("qty", qty)
+                .append("taskqty", taskqty)
                 .append("indesc", indesc)
                 .append("dataversion", dataversion)
                 .append("data1", data1)

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.Zmmt293Mapper">
+
+    <!--
+      SAP ZMMT293 位于 MySQL 从库（SLAVE，默认库 dl_wms）。
+      参照 getIPQC 的写法，Service 方法上标注 @DataSource(SLAVE)，
+      SQL 直接引用默认库中的表名，不带 schema 前缀。
+    -->
+    <resultMap id="Zmmt293Result" type="Zmmt293">
+        <result property="mandt"  column="MANDT"/>
+        <result property="infnr"  column="INFNR"/>
+        <result property="esokz"  column="ESOKZ"/>
+        <result property="ekorg"  column="EKORG"/>
+        <result property="werks"  column="WERKS"/>
+        <result property="knumh"  column="KNUMH"/>
+        <result property="kopos"  column="KOPOS"/>
+        <result property="datbi"  column="DATBI"/>
+        <result property="datab"  column="DATAB"/>
+        <result property="bukrs"  column="BUKRS"/>
+        <result property="lifnr"  column="LIFNR"/>
+        <result property="matnr"  column="MATNR"/>
+        <result property="kbetr"  column="KBETR"/>
+        <result property="effpr"  column="EFFPR"/>
+        <result property="waers"  column="WAERS"/>
+        <result property="delet"  column="DELET"/>
+    </resultMap>
+
+    <sql id="selectZmmt293Columns">
+        select MANDT, INFNR, ESOKZ, EKORG, WERKS, KNUMH, KOPOS, DATBI, DATAB,
+               BUKRS, LIFNR, MATNR, KBETR, EFFPR, WAERS, DELET
+        from ZMMT293
+    </sql>
+
+    <!--
+      固定业务范围：采购组织 EKORG=1000、工厂 WERKS=P005、公司代码 BUKRS=1005。
+      其余条件仅在传入时追加（一般定时同步传空，即只取该固定范围的全量数据）。
+    -->
+    <select id="selectZmmt293List" parameterType="Zmmt293" resultMap="Zmmt293Result">
+        <include refid="selectZmmt293Columns"/>
+        where EKORG = '1000'
+          and WERKS = 'P005'
+          and BUKRS = '1005'
+        <if test="mandt != null and mandt != ''">and MANDT = #{mandt}</if>
+        <if test="matnr != null and matnr != ''">and MATNR = #{matnr}</if>
+    </select>
+</mapper>

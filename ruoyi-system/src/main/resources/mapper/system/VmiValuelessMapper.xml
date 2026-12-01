@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.VmiValuelessMapper">
+
+    <resultMap id="VmiValuelessResult" type="VmiValueless">
+        <result property="id"          column="id"/>
+        <result property="mandt"       column="mandt"/>
+        <result property="werks"       column="werks"/>
+        <result property="bukrs"       column="bukrs"/>
+        <result property="ekorg"       column="ekorg"/>
+        <result property="matnr"       column="matnr"/>
+        <result property="lifnr"       column="lifnr"/>
+        <result property="infnr"       column="infnr"/>
+        <result property="deletFlag"   column="delet_flag"/>
+        <result property="datbi"       column="datbi"/>
+        <result property="datab"       column="datab"/>
+        <result property="kbetr"       column="kbetr"/>
+        <result property="waers"       column="waers"/>
+        <result property="isValueless" column="is_valueless"/>
+        <result property="syncBatch"   column="sync_batch"/>
+        <result property="syncTime"    column="sync_time"/>
+        <result property="createTime"  column="create_time"/>
+        <result property="updateTime"  column="update_time"/>
+    </resultMap>
+
+    <sql id="selectVmiValuelessColumns">
+        select id, mandt, werks, bukrs, ekorg, matnr, lifnr, infnr, delet_flag,
+               datbi, datab, kbetr, waers, is_valueless, sync_batch, sync_time,
+               create_time, update_time
+        from wms_vmi_valueless
+    </sql>
+
+    <select id="selectVmiValuelessById" parameterType="Long" resultMap="VmiValuelessResult">
+        <include refid="selectVmiValuelessColumns"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectVmiValuelessList" parameterType="VmiValueless" resultMap="VmiValuelessResult">
+        <include refid="selectVmiValuelessColumns"/>
+        <where>
+            <if test="mandt != null and mandt != ''">and mandt = #{mandt}</if>
+            <if test="werks != null and werks != ''">and werks = #{werks}</if>
+            <if test="bukrs != null and bukrs != ''">and bukrs = #{bukrs}</if>
+            <if test="ekorg != null and ekorg != ''">and ekorg = #{ekorg}</if>
+            <if test="matnr != null and matnr != ''">and matnr = #{matnr}</if>
+            <if test="isValueless != null and isValueless != ''">and is_valueless = #{isValueless}</if>
+            <if test="syncBatch != null and syncBatch != ''">and sync_batch = #{syncBatch}</if>
+        </where>
+        order by sync_time desc
+    </select>
+
+    <select id="selectIdByUk" parameterType="VmiValueless" resultType="Long">
+        select id from wms_vmi_valueless
+        where mandt = #{mandt}
+          and werks = #{werks}
+          and bukrs = #{bukrs}
+          and ekorg = #{ekorg}
+          and matnr = #{matnr}
+          and nvl(infnr,' ') = nvl(#{infnr},' ')
+          and rownum = 1
+    </select>
+
+    <insert id="insertVmiValueless" parameterType="VmiValueless">
+        <selectKey keyProperty="id" order="BEFORE" resultType="Long">
+            select WMS_VMI_VALUELESS_SEQ.nextval as id from DUAL
+        </selectKey>
+        insert into wms_vmi_valueless
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            id,
+            <if test="mandt != null">mandt,</if>
+            <if test="werks != null">werks,</if>
+            <if test="bukrs != null">bukrs,</if>
+            <if test="ekorg != null">ekorg,</if>
+            <if test="matnr != null">matnr,</if>
+            <if test="lifnr != null">lifnr,</if>
+            <if test="infnr != null">infnr,</if>
+            <if test="deletFlag != null">delet_flag,</if>
+            <if test="datbi != null">datbi,</if>
+            <if test="datab != null">datab,</if>
+            <if test="kbetr != null">kbetr,</if>
+            <if test="waers != null">waers,</if>
+            <if test="isValueless != null">is_valueless,</if>
+            <if test="syncBatch != null">sync_batch,</if>
+            <if test="syncTime != null">sync_time,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            #{id},
+            <if test="mandt != null">#{mandt},</if>
+            <if test="werks != null">#{werks},</if>
+            <if test="bukrs != null">#{bukrs},</if>
+            <if test="ekorg != null">#{ekorg},</if>
+            <if test="matnr != null">#{matnr},</if>
+            <if test="lifnr != null">#{lifnr},</if>
+            <if test="infnr != null">#{infnr},</if>
+            <if test="deletFlag != null">#{deletFlag},</if>
+            <if test="datbi != null">#{datbi},</if>
+            <if test="datab != null">#{datab},</if>
+            <if test="kbetr != null">#{kbetr},</if>
+            <if test="waers != null">#{waers},</if>
+            <if test="isValueless != null">#{isValueless},</if>
+            <if test="syncBatch != null">#{syncBatch},</if>
+            <if test="syncTime != null">#{syncTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <!-- 一次性取 size 个序列值（connect by level），供批量插入预先分配主键 -->
+    <select id="selectNextIds" resultType="Long">
+        select WMS_VMI_VALUELESS_SEQ.nextval
+        from dual
+        connect by level &lt;= #{size}
+    </select>
+
+    <!-- 一条 INSERT ALL 批量写入快照；list 由 Service 分块（Oracle 单条 SQL 表达式上限 1000） -->
+    <insert id="insertAll">
+        insert all
+        <foreach collection="list" item="it">
+            into wms_vmi_valueless
+                (id, mandt, werks, bukrs, ekorg, matnr, lifnr, infnr, delet_flag,
+                 datbi, datab, kbetr, waers, is_valueless, sync_batch, sync_time,
+                 create_time, update_time)
+            values
+                (#{it.id}, #{it.mandt}, #{it.werks}, #{it.bukrs}, #{it.ekorg}, #{it.matnr},
+                 #{it.lifnr}, #{it.infnr}, #{it.deletFlag}, #{it.datbi}, #{it.datab},
+                 #{it.kbetr}, #{it.waers}, #{it.isValueless}, #{it.syncBatch}, #{it.syncTime},
+                 #{it.createTime}, #{it.updateTime})
+        </foreach>
+        select 1 from dual
+    </insert>
+
+    <update id="updateVmiValueless" parameterType="VmiValueless">
+        update wms_vmi_valueless
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="lifnr != null">lifnr = #{lifnr},</if>
+            <if test="deletFlag != null">delet_flag = #{deletFlag},</if>
+            <if test="datbi != null">datbi = #{datbi},</if>
+            <if test="datab != null">datab = #{datab},</if>
+            <if test="kbetr != null">kbetr = #{kbetr},</if>
+            <if test="waers != null">waers = #{waers},</if>
+            <if test="isValueless != null">is_valueless = #{isValueless},</if>
+            <if test="syncBatch != null">sync_batch = #{syncBatch},</if>
+            <if test="syncTime != null">sync_time = #{syncTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteByBatchNot" parameterType="String">
+        delete from wms_vmi_valueless where nvl(sync_batch,' ') != nvl(#{syncBatch},' ')
+    </delete>
+
+    <delete id="deleteByBatch" parameterType="String">
+        delete from wms_vmi_valueless where sync_batch = #{syncBatch}
+    </delete>
+
+    <delete id="deleteAll">
+        delete from wms_vmi_valueless
+    </delete>
+</mapper>

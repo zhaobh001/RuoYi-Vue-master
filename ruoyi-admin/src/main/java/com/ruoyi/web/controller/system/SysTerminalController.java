@@ -17002,14 +17002,11 @@ public class SysTerminalController extends BaseController {
             poNumber = proof.getPoNumber() == null ? "" : proof.getPoNumber();
             remark = proof.getProdesc() == null ? "" : proof.getProdesc();
 
-            // 库管员：DELIVERYPROOF.DEPOTNO → STOREROOM.ROOMCHARGER → EMPLOYEE.EMP_NAME
-            if (proof.getDepotno() != null)
+            // 库管员：直接取 DELIVERYPROOF.DATA7
+            // （同步出库凭证时由 DC_CONNECT→TUSER.CNAME LISTAGG 聚合写入）
+            if (StringUtils.isNotEmpty(proof.getData7()))
             {
-                String keeper = iStoreroomService.selectKeeperNameByStoreroomid(proof.getDepotno());
-                if (StringUtils.isNotEmpty(keeper))
-                {
-                    storekeeperName = keeper;
-                }
+                storekeeperName = proof.getData7();
             }
 
             // ---- 同步审核 DELIVERYPROOF：PROSTATE=2 已审核，DATA10=审核时间 ----
@@ -17024,6 +17021,25 @@ public class SysTerminalController extends BaseController {
             Deliverybill lineQuery = new Deliverybill();
             lineQuery.setInproofid(inProofId);
             billLines = iDeliverybillService.selectDeliverybillList(lineQuery);
+        }
+
+        // 应发数量改取 DELIVERYTASKITEM.TASKQTY：按当前任务一次查出，建立 inbillid → taskqty 映射
+        Map<Long, java.math.BigDecimal> taskItemQtyMap = new HashMap<>();
+        if (inTaskId != null)
+        {
+            Deliverytaskitem taskItemQuery = new Deliverytaskitem();
+            taskItemQuery.setIntaskid(inTaskId);
+            List<Deliverytaskitem> taskItems = iDeliverytaskitemService.selectDeliverytaskitemList(taskItemQuery);
+            if (taskItems != null)
+            {
+                for (Deliverytaskitem ti : taskItems)
+                {
+                    if (ti != null && ti.getInbillid() != null && ti.getTaskqty() != null)
+                    {
+                        taskItemQtyMap.put(ti.getInbillid(), ti.getTaskqty());
+                    }
+                }
+            }
         }
 
         List<Map<String, Object>> pdfLines = new ArrayList<>();
@@ -17056,7 +17072,9 @@ public class SysTerminalController extends BaseController {
                 row.put("materialName", mat == null || mat.getMatname() == null ? "" : mat.getMatname());
                 // 物料单位：PM_MATUNIT 为外键 Long，当前系统无单位名称解析服务，参考 PDF 统一为 EA
                 row.put("unit", "EA");
-                row.put("taskQty", line.getTaskqty());
+                // 应发数量：DELIVERYTASKITEM.TASKQTY（按 inbillid 匹配当前任务行），查不到时回退 DELIVERYBILL.TASKQTY
+                java.math.BigDecimal planQty = taskItemQtyMap.get(line.getInbillid());
+                row.put("taskQty", planQty != null ? planQty : line.getTaskqty());
                 row.put("finishQty", line.getFinishqty());
                 row.put("subInventoryCode", line.getSubinventoryCode() == null ? "" : line.getSubinventoryCode());
                 row.put("hintDesc", line.getHintdesc() == null ? "" : line.getHintdesc());

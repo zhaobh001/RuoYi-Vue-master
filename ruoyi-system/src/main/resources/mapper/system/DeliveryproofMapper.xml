@@ -284,7 +284,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         NULL AS DATA4,
         NULL AS DATA5,
         NULL AS DATA6,
-        NULL AS DATA7,
+        (
+        SELECT LISTAGG(user1.CNAME, '、') WITHIN GROUP (ORDER BY user1.CNAME)
+        FROM OUTPROOF ROOF1
+        LEFT JOIN DC_CONNECT conn1 ON conn1.PROOFID = ROOF1.OUTPROOFID
+        LEFT JOIN TUSER user1 ON user1.TUSERID = conn1.CONEMP
+        WHERE ROOF1.OUTPROOFID = ROOF.OUTPROOFID -- ✅标量子查询可以引用外层ROOF
+        GROUP BY ROOF1.OUTPROOFID
+        ) AS DATA7,
         'N' AS DATA8,
         NULL AS DATA9,
         NULL AS DATA10,

@@ -43,6 +43,10 @@ public class Deliverytaskitem extends BaseEntity
 
     /** $column.columnComment */
     @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    private BigDecimal taskqty;
+
+    /** $column.columnComment */
+    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
     private String indesc;
 
     /** $column.columnComment */
@@ -173,6 +177,14 @@ public class Deliverytaskitem extends BaseEntity
 
     public BigDecimal getQty() {
         return qty;
+    }
+
+    public BigDecimal getTaskqty() {
+        return taskqty;
+    }
+
+    public void setTaskqty(BigDecimal taskqty) {
+        this.taskqty = taskqty;
     }
 
     public void setQty(BigDecimal qty) {
@@ -378,6 +390,7 @@ public class Deliverytaskitem extends BaseEntity
             .append("materialid", getMaterialid())
             .append("hintedsite", getHintedsite())
             .append("qty", getQty())
+            .append("taskqty", getTaskqty())
             .append("indesc", getIndesc())
             .append("dataversion", getDataversion())
             .append("data1", getData1())

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.VmiEvalMapper">
+
+    <resultMap id="VmiEvalResult" type="VmiEvalVo">
+        <result property="werks"       column="werks"/>
+        <result property="matnr"       column="matnr"/>
+        <result property="repertoryid" column="repertoryid"/>
+        <result property="repqty"      column="repqty"/>
+        <result property="islocked"    column="islocked"/>
+        <result property="lifnr"       column="lifnr"/>
+    </resultMap>
+
+    <!--
+      只取数、不判定：一次性拉出待评估的库存范围。
+      作用域：V 开头子库 upper(trim(erp_storeroom)) like 'V%' 且 repqty > 0。
+      werks 取 storeroom.belongfactory，matnr 取 pm_material.matcode。
+      供应商 lifnr：取 erp_storeroom “-” 前的编码（V176-8183 -> V176），
+      关联 PARTNER.data1 取其 PARNO，用于与 ZMMT293.LIFNR 比对。
+      是否有价值 / 是否需要跳变由 Service 用本批快照在内存中计算。
+    -->
+    <select id="selectVmiStockList" resultMap="VmiEvalResult">
+        select s.belongfactory as werks,
+               m.matcode       as matnr,
+               r.repertoryid   as repertoryid,
+               r.repqty        as repqty,
+               r.islocked      as islocked,
+               p.parno         as lifnr
+        from repertory   r
+        join pm_material m on m.pm_materialid = r.materialid
+        join storeroom   s on s.storeroomid = r.storeroomid
+        left join (select data1, max(parno) as parno
+                     from partner
+                    where data1 is not null
+                    group by data1) p
+               on p.data1 = regexp_substr(trim(r.erp_storeroom), '^[^-]+')
+        where r.erp_storeroom is not null
+          and upper(trim(r.erp_storeroom)) like 'V%'
+          and nvl(r.repqty,0) &gt; 0
+    </select>
+
+    <!-- 按主键批量更新锁定位；ids 由 Service 分块（Oracle IN 上限 1000） -->
+    <update id="batchUpdateRepertoryLock">
+        update repertory
+        set islocked = #{islocked},
+            updatetime = sysdate
+        where repertoryid in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+</mapper>

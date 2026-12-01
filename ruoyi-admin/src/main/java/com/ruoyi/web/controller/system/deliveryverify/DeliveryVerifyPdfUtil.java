@@ -35,7 +35,8 @@ import java.util.Map;
  * 横向 Letter，每页重复表头（左侧加粗公司标题 + 右上角大号单据号 + 带框两行信息区 +
  * 12 列明细表列头），每页右下角有 <b>第 X 页，共 Y 页</b>；
  * 明细表跨页自动分页；末页追加 <b>小计</b> 行，表体下方一行
- * <b>制单员 / 库管员 / 配送人 / 领用人</b>，配送人、领用人处可内嵌签名图。
+ * <b>制单员 / 库管员 / 配送人 / 领用人</b>，配送人、领用人处可内嵌签名图，
+ * 签名下方各附一行<b>签字日期</b>（PDF 生成当天）。
  *
  * <p>头信息取值：
  * <ul>
@@ -49,7 +50,7 @@ import java.util.Map;
  * <p>明细取值（12 列）：
  * <ul>
  *   <li>物料编码：PM_MATERIAL.MATCODE；物料描述：PM_MATERIAL.MATNAME；单位：物料单位</li>
- *   <li>应发数量：DELIVERYBILL.TASKQTY；实发数量：DELIVERYBILL.FINISHQTY</li>
+ *   <li>应发数量：DELIVERYTASKITEM.TASKQTY（按当前任务 intaskid + inbillid 匹配，缺失时回退 DELIVERYBILL.TASKQTY）；实发数量：DELIVERYBILL.FINISHQTY</li>
  *   <li>发料仓库：DELIVERYBILL.SUBINVENTORY_CODE；货位：DELIVERYBILL.HINTDESC</li>
  *   <li>批次号：DELIVERYBILL.BATCHNO；托盘号：DELIVERYBILL.PALLETNO；备注：DELIVERYPROOF.PRODESC</li>
  * </ul>
@@ -78,6 +79,7 @@ public class DeliveryVerifyPdfUtil
 
     private static final SimpleDateFormat FILE_TIME_FMT = new SimpleDateFormat("yyyyMMddHHmmssSSS");
     private static final SimpleDateFormat DISPLAY_FMT = new SimpleDateFormat("yyyyMMdd");
+    private static final SimpleDateFormat SIGN_DATE_FMT = new SimpleDateFormat("yyyy-MM-dd");
 
     /** 明细表头（12 列，与参考 Excel/PDF 对齐，含批次号列） */
     private static final String[] TABLE_HEADERS = new String[] {
@@ -102,7 +104,7 @@ public class DeliveryVerifyPdfUtil
      * @param lines                明细行，每项需包含 materialCode/materialName/unit/taskQty/
      *                             finishQty/subInventoryCode/hintDesc/batchNo/palletNo
      * @param operatorName         操作人姓名（用作制单员）
-     * @param storekeeperName      库管员姓名（DELIVERYPROOF.DEPOTNO→STOREROOM.ROOMCHARGER→EMPLOYEE.EMP_NAME）
+     * @param storekeeperName      库管员姓名（直接取 DELIVERYPROOF.DATA7）
      * @param receiverSignBase64   领用人签字图片 base64（可为空，允许 data:image/png;base64,... 前缀）
      * @param delivererSignBase64  配送人签字图片 base64（可为空）
      * @return PDF 相对访问 URL，如 /profile/delivery-verify/xxx.pdf；生成失败时返回 null
@@ -442,27 +444,31 @@ public class DeliveryVerifyPdfUtil
         sig.setSpacingBefore(16f);
         sig.setKeepTogether(true); // 尽量避免签字行被拆到两页
 
-        sig.addCell(signLineCell("制单员: ", nvl(operatorName), null, font));
-        sig.addCell(signLineCell("库管员: ", nvl(storekeeperName), null, font));
-        sig.addCell(signLineCell("配送人: ", "", decodeSignatureImage(delivererSignBase64), font));
-        sig.addCell(signLineCell("领用人: ", "", decodeSignatureImage(receiverSignBase64), font));
+        // 配送人、领用人签字日期：PDF 在签字提交时生成，取当天日期
+        String signDate = SIGN_DATE_FMT.format(new Date());
+        sig.addCell(signLineCell("制单员: ", nvl(operatorName), null, null, font));
+        sig.addCell(signLineCell("库管员: ", nvl(storekeeperName), null, null, font));
+        sig.addCell(signLineCell("配送人: ", "", decodeSignatureImage(delivererSignBase64), signDate, font));
+        sig.addCell(signLineCell("领用人: ", "", decodeSignatureImage(receiverSignBase64), signDate, font));
         return sig;
     }
 
     /**
-     * 构造单行签字格（无边框）：“标签：”后接姓名文本或签名图。
+     * 构造单行签字格（无边框）：“标签：”后接姓名文本或签名图，签名图下方可再附一行签字日期。
      *
      * @param label    标签，如“配送人：”
      * @param nameText 姓名文本（与签名图二选一，可为空）
      * @param signImg  签名图字节（可为空）
+     * @param dateText 签字日期文本（可为空，不空时在签名行下方另起一行）
      * @param font     字体
      */
-    private static PdfPCell signLineCell(String label, String nameText, byte[] signImg, Font font)
+    private static PdfPCell signLineCell(String label, String nameText, byte[] signImg,
+                                         String dateText, Font font)
     {
         PdfPCell cell = new PdfPCell();
         cell.setBorder(Rectangle.NO_BORDER);
         cell.setPadding(4f);
-        cell.setMinimumHeight(44f);
+        cell.setMinimumHeight(dateText == null ? 44f : 52f);
         cell.setHorizontalAlignment(Element.ALIGN_LEFT);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
 
@@ -487,6 +493,19 @@ public class DeliveryVerifyPdfUtil
             p.add(new com.itextpdf.text.Chunk(" " + nameText, font));
         }
         cell.addElement(p);
+
+        // 签名行下方另起一行签字日期：缩进取标签实际宽度，使日期与签名图左缘对齐
+        // （参考样图：日期位于签名笔迹正下方，而非“配送人/领用人：”标签下方）
+        if (dateText != null && !dateText.isEmpty())
+        {
+            float labelWidth = font.getBaseFont() == null ? 0f
+                    : font.getBaseFont().getWidthPoint(label, font.getSize());
+            com.itextpdf.text.Paragraph dateP = new com.itextpdf.text.Paragraph();
+            dateP.setSpacingBefore(2f);
+            dateP.setIndentationLeft(labelWidth);
+            dateP.add(new com.itextpdf.text.Chunk(dateText, font));
+            cell.addElement(dateP);
+        }
         return cell;
     }
 

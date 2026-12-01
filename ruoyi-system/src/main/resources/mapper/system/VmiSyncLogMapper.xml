@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.VmiSyncLogMapper">
+
+    <resultMap id="VmiSyncLogResult" type="VmiSyncLog">
+        <result property="id"          column="id"/>
+        <result property="syncBatch"   column="sync_batch"/>
+        <result property="sourceTable" column="source_table"/>
+        <result property="startTime"   column="start_time"/>
+        <result property="endTime"     column="end_time"/>
+        <result property="sourceCount" column="source_count"/>
+        <result property="insertCount" column="insert_count"/>
+        <result property="lockCount"   column="lock_count"/>
+        <result property="status"      column="status"/>
+        <result property="errorMsg"    column="error_msg"/>
+        <result property="operator"    column="operator"/>
+    </resultMap>
+
+    <sql id="selectVmiSyncLogColumns">
+        select id, sync_batch, source_table, start_time, end_time, source_count,
+               insert_count, lock_count, status, error_msg, operator
+        from wms_sap_sync_log
+    </sql>
+
+    <select id="selectVmiSyncLogById" parameterType="Long" resultMap="VmiSyncLogResult">
+        <include refid="selectVmiSyncLogColumns"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectVmiSyncLogList" parameterType="VmiSyncLog" resultMap="VmiSyncLogResult">
+        <include refid="selectVmiSyncLogColumns"/>
+        <where>
+            <if test="syncBatch != null and syncBatch != ''">and sync_batch = #{syncBatch}</if>
+            <if test="sourceTable != null and sourceTable != ''">and source_table = #{sourceTable}</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+            <if test="operator != null and operator != ''">and operator = #{operator}</if>
+        </where>
+        order by start_time desc
+    </select>
+
+    <insert id="insertVmiSyncLog" parameterType="VmiSyncLog">
+        <selectKey keyProperty="id" order="BEFORE" resultType="Long">
+            select WMS_SAP_SYNC_LOG_SEQ.nextval as id from DUAL
+        </selectKey>
+        insert into wms_sap_sync_log
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            id,
+            <if test="syncBatch != null">sync_batch,</if>
+            <if test="sourceTable != null">source_table,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="endTime != null">end_time,</if>
+            <if test="sourceCount != null">source_count,</if>
+            <if test="insertCount != null">insert_count,</if>
+            <if test="lockCount != null">lock_count,</if>
+            <if test="status != null">status,</if>
+            <if test="errorMsg != null">error_msg,</if>
+            <if test="operator != null">operator,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            #{id},
+            <if test="syncBatch != null">#{syncBatch},</if>
+            <if test="sourceTable != null">#{sourceTable},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="endTime != null">#{endTime},</if>
+            <if test="sourceCount != null">#{sourceCount},</if>
+            <if test="insertCount != null">#{insertCount},</if>
+            <if test="lockCount != null">#{lockCount},</if>
+            <if test="status != null">#{status},</if>
+            <if test="errorMsg != null">#{errorMsg},</if>
+            <if test="operator != null">#{operator},</if>
+        </trim>
+    </insert>
+
+    <update id="updateVmiSyncLog" parameterType="VmiSyncLog">
+        update wms_sap_sync_log
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="sourceCount != null">source_count = #{sourceCount},</if>
+            <if test="insertCount != null">insert_count = #{insertCount},</if>
+            <if test="lockCount != null">lock_count = #{lockCount},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="errorMsg != null">error_msg = #{errorMsg},</if>
+        </trim>
+        where id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.VmiStockLockMapper">
+
+    <!-- 一次性取 size 个序列值（connect by level），供批量插入预先分配主键 -->
+    <select id="selectNextIds" resultType="Long">
+        select WMS_VMI_STOCK_LOCK_SEQ.nextval
+        from dual
+        connect by level &lt;= #{size}
+    </select>
+
+    <!-- 一条 INSERT ALL 批量写入；list 由 Service 分块（Oracle 单条 SQL 表达式上限 1000） -->
+    <insert id="insertAll">
+        insert all
+        <foreach collection="list" item="it">
+            into wms_vmi_stock_lock
+                (id, mandt, werks, matnr, bukrs, ekorg, stock_id, quantity,
+                 lock_status, lock_reason, lock_time, lock_batch, create_time)
+            values
+                (#{it.id}, #{it.mandt}, #{it.werks}, #{it.matnr}, #{it.bukrs}, #{it.ekorg},
+                 #{it.stockId}, #{it.quantity}, #{it.lockStatus}, #{it.lockReason},
+                 #{it.lockTime}, #{it.lockBatch}, #{it.createTime})
+        </foreach>
+        select 1 from dual
+    </insert>
+</mapper>

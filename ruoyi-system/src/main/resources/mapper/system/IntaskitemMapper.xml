@@ -61,6 +61,7 @@
         <result property="qty" column="qty"/>
         <result property="collectedqty" column="collectedqty"/>
         <result property="taskame" column="taskame"/>
+        <result property="taskqty"    column="taskqty"    />
     </resultMap>
 
     <sql id="selectIntaskitemVo">
@@ -235,7 +236,8 @@
         NVL(inf.transfertype,'0') transfertype,
         inf.proofno,
         inf.protype,
-        inf.orderno
+        inf.orderno,
+        NVL(ii.taskqty,0) as taskqty
         FROM
         deliverytask i,
         deliverytaskitem ii,
@@ -325,7 +327,8 @@
         NVL(inf.transfertype,'0') transfertype,
         inf.proofno,
         inf.protype,
-        inf.orderno
+        inf.orderno,
+        NVL(ii.taskqty,0) as taskqty
         FROM
         deliverytask i,
         deliverytaskitem ii,
